@@ -1,4 +1,3 @@
-
 const express = require("express");
 const cors = require("cors");
 const cookieParser = require("cookie-parser");
@@ -7,6 +6,7 @@ const app = express();
 
 const authRoutes = require("./routes/authRoutes");
 const doctorRoutes = require("./routes/doctorRoutes");
+const patientRoutes = require("./routes/patientRoutes");
 
 const { protect, adminOnly } = require("./middleware/authMiddleware");
 
@@ -15,20 +15,21 @@ app.use(
     cors({
         origin: process.env.CLIENT_URL || "http://localhost:3000",
         credentials: true,
-    })
+    }),
 );
-
-
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 
-//Auth Routes 
+//Auth Routes
 app.use("/api/auth", authRoutes);
 
 // Doctor  & All doctor routes require admin authentication
 app.use("/api/doctors", protect, adminOnly, doctorRoutes);
+
+// Patients & All doctor routes require admin authentication
+app.use("/api/patients", protect, adminOnly, patientRoutes);
 
 // Health check
 app.get("/api/health", (req, res) => {
