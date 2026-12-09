@@ -6,6 +6,10 @@ const cookieParser = require("cookie-parser");
 const app = express();
 
 const authRoutes = require("./routes/authRoutes");
+const doctorRoutes = require("./routes/doctorRoutes");
+
+const { protect, adminOnly } = require("./middleware/authMiddleware");
+
 // Middleware
 app.use(
     cors({
@@ -20,8 +24,11 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 
-//Auth Routes
+//Auth Routes 
 app.use("/api/auth", authRoutes);
+
+// Doctor  & All doctor routes require admin authentication
+app.use("/api/doctors", protect, adminOnly, doctorRoutes);
 
 // Health check
 app.get("/api/health", (req, res) => {

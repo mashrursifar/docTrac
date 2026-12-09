@@ -1,4 +1,3 @@
-
 const mongoose = require("mongoose");
 
 const doctorSchema = new mongoose.Schema(
@@ -26,11 +25,12 @@ const doctorSchema = new mongoose.Schema(
         email: {
             type: String,
             required: true,
+            unique: true,
             lowercase: true,
             trim: true,
         },
     },
-    { timestamps: true }
+    { timestamps: true },
 );
 
 // Indexes
