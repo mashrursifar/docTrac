@@ -5,6 +5,7 @@ const cookieParser = require("cookie-parser");
 
 const app = express();
 
+const authRoutes = require("./routes/authRoutes");
 // Middleware
 app.use(
     cors({
@@ -13,9 +14,14 @@ app.use(
     })
 );
 
+
+
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
+
+//Auth Routes
+app.use("/api/auth", authRoutes);
 
 // Health check
 app.get("/api/health", (req, res) => {
