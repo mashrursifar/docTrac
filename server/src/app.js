@@ -7,6 +7,7 @@ const app = express();
 const authRoutes = require("./routes/authRoutes");
 const doctorRoutes = require("./routes/doctorRoutes");
 const patientRoutes = require("./routes/patientRoutes");
+const dashboardRoutes = require("./routes/dashboardRoutes");
 
 const { protect, adminOnly } = require("./middleware/authMiddleware");
 
@@ -30,6 +31,9 @@ app.use("/api/doctors", protect, adminOnly, doctorRoutes);
 
 // Patients & All doctor routes require admin authentication
 app.use("/api/patients", protect, adminOnly, patientRoutes);
+
+// Dashboard routes require admin authentication
+app.use("/api/dashboard", protect, adminOnly, dashboardRoutes);
 
 // Health check
 app.get("/api/health", (req, res) => {

@@ -33,8 +33,6 @@ const doctorSchema = new mongoose.Schema(
     { timestamps: true },
 );
 
-    
-
 // Indexes
 doctorSchema.index({ specialization: 1 });
 doctorSchema.index({ createdAt: -1 });
