@@ -21,11 +21,13 @@ api.interceptors.response.use(
     const status = error?.response?.status;
     const requestUrl = error?.config?.url || "";
 
-    // Trigger session-expired handler on 401 for non-auth-login requests
+    // Authentication endpoints handle their own 401s to avoid redirect loops.
+    const isAuthenticationRequest = ["/auth/login", "/auth/me", "/auth/logout"]
+      .some((path) => requestUrl.includes(path));
+
     if (
       status === 401 &&
-      !requestUrl.includes("/auth/login") &&
-      !requestUrl.includes("/auth/me") &&
+      !isAuthenticationRequest &&
       typeof unauthorizedHandler === "function"
     ) {
       unauthorizedHandler();

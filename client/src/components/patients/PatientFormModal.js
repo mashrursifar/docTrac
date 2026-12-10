@@ -7,9 +7,11 @@ import { AlertCircle } from "lucide-react";
 import { patientSchema } from "@/lib/validations/schemas";
 import { useCreatePatient, useUpdatePatient } from "@/hooks/usePatients";
 import { useDoctors } from "@/hooks/useDoctors";
+import { useDebounce } from "@/hooks/useDebounce";
 import { getApiErrorMessage } from "@/lib/utils";
 import Dialog from "@/components/ui/Dialog";
 import Button from "@/components/ui/Button";
+import Input from "@/components/ui/Input";
 import { TextField, SelectField } from "@/components/ui/FormField";
 
 export default function PatientFormModal({
@@ -21,16 +23,27 @@ export default function PatientFormModal({
 }) {
   const isEditing = Boolean(patient?._id);
   const [serverError, setServerError] = useState(null);
+  const [doctorSearch, setDoctorSearch] = useState("");
+  const debouncedDoctorSearch = useDebounce(doctorSearch, 300);
 
   const createPatient = useCreatePatient();
   const updatePatient = useUpdatePatient();
   const isSubmitting = createPatient.isPending || updatePatient.isPending;
 
   const doctorsQuery = useDoctors(
-    { page: 1, limit: 100 },
+    { page: 1, limit: 100, search: debouncedDoctorSearch },
     { enabled: open && !lockedDoctorId }
   );
   const doctorOptions = doctorsQuery.data?.data || [];
+  const selectedDoctor =
+    patient?.doctor && typeof patient.doctor === "object"
+      ? patient.doctor
+      : null;
+  const selectedDoctorId =
+    selectedDoctor?._id || patient?.doctor || "";
+  const selectedDoctorIsListed = doctorOptions.some(
+    (doctor) => doctor._id === selectedDoctorId
+  );
 
   const {
     register,
@@ -51,21 +64,16 @@ export default function PatientFormModal({
 
   useEffect(() => {
     if (open) {
-      const existingDoctorId =
-        typeof patient?.doctor === "object"
-          ? patient?.doctor?._id
-          : patient?.doctor;
-
       reset({
         name: patient?.name || "",
         age: patient?.age ?? "",
         gender: patient?.gender || "Male",
         phone: patient?.phone || "",
         condition: patient?.condition || "",
-        doctor: lockedDoctorId || existingDoctorId || "",
+        doctor: lockedDoctorId || selectedDoctorId || "",
       });
     }
-  }, [open, patient, lockedDoctorId, reset]);
+  }, [open, patient, lockedDoctorId, reset, selectedDoctorId]);
 
   const handleClose = () => {
     if (isSubmitting) return;
@@ -171,25 +179,51 @@ export default function PatientFormModal({
         {lockedDoctorId ? (
           <input type="hidden" {...register("doctor")} value={lockedDoctorId} />
         ) : (
-          <SelectField
-            id="patient-doctor"
-            label="Assigned doctor"
-            required
-            error={errors.doctor?.message}
-            disabled={doctorsQuery.isLoading}
-            registration={register("doctor")}
-          >
-            <option value="">
-              {doctorsQuery.isLoading
-                ? "Loading doctors..."
-                : "Select a doctor"}
-            </option>
-            {doctorOptions.map((doc) => (
-              <option key={doc._id} value={doc._id}>
-                {doc.name} — {doc.specialization}
+          <div className="space-y-2">
+            <label
+              htmlFor="patient-doctor-search"
+              className="text-[13px] font-medium text-text-primary"
+            >
+              Find a doctor
+            </label>
+            <Input
+              id="patient-doctor-search"
+              type="search"
+              value={doctorSearch}
+              onChange={(event) => setDoctorSearch(event.target.value)}
+              placeholder="Search by name, specialty, or hospital"
+              aria-label="Search doctors to assign"
+            />
+            {doctorsQuery.isError ? (
+              <p role="alert" className="text-[12px] text-error">
+                {getApiErrorMessage(doctorsQuery.error, "Unable to load doctors")}
+              </p>
+            ) : null}
+            <SelectField
+              id="patient-doctor"
+              label="Assigned doctor"
+              required
+              error={errors.doctor?.message}
+              disabled={doctorsQuery.isLoading || doctorsQuery.isError}
+              registration={register("doctor")}
+            >
+              <option value="">
+                {doctorsQuery.isLoading
+                  ? "Loading doctors..."
+                  : "Select a doctor"}
               </option>
-            ))}
-          </SelectField>
+              {selectedDoctor && !selectedDoctorIsListed && (
+                <option value={selectedDoctorId}>
+                  {selectedDoctor.name} — {selectedDoctor.specialization}
+                </option>
+              )}
+              {doctorOptions.map((doc) => (
+                <option key={doc._id} value={doc._id}>
+                  {doc.name} — {doc.specialization}
+                </option>
+              ))}
+            </SelectField>
+          </div>
         )}
 
         <div className="mt-6 flex items-center justify-end gap-2.5 pt-2 border-t border-border">

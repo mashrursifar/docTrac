@@ -91,6 +91,7 @@ export default function LoginPage() {
                   placeholder="admin@clinic.com"
                   className="pl-9"
                   error={errors.email?.message}
+                  aria-describedby={errors.email ? "login-email-error" : undefined}
                   {...register("email")}
                 />
               </div>
@@ -114,6 +115,7 @@ export default function LoginPage() {
                   placeholder="Enter your password"
                   className="pl-9 pr-10"
                   error={errors.password?.message}
+                  aria-describedby={errors.password ? "login-password-error" : undefined}
                   {...register("password")}
                 />
                 <button

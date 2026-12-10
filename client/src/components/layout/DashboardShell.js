@@ -4,22 +4,25 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Activity } from "lucide-react";
 import { useMe, useLogout } from "@/hooks/useAuth";
+import { getApiErrorMessage } from "@/lib/utils";
 import AppSidebar from "@/components/layout/AppSidebar";
 import AppHeader from "@/components/layout/AppHeader";
+import ErrorState from "@/components/shared/ErrorState";
 
 export default function DashboardShell({ children }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const router = useRouter();
-  const { data: user, isLoading, isError } = useMe();
+  const { data: user, isLoading, isError, error, refetch } = useMe();
   const logoutMutation = useLogout();
+  const isUnauthorized = error?.response?.status === 401;
 
   useEffect(() => {
-    if (!isLoading && (isError || !user)) {
+    if (!isLoading && (isUnauthorized || (!isError && !user))) {
       router.replace("/login");
     }
-  }, [isLoading, isError, user, router]);
+  }, [isLoading, isError, isUnauthorized, user, router]);
 
-  if (isLoading || !user) {
+  if (isLoading || (!user && !isError)) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-background">
         <div className="flex flex-col items-center gap-3">
@@ -33,6 +36,22 @@ export default function DashboardShell({ children }) {
       </div>
     );
   }
+
+  if (isError && !isUnauthorized) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-background px-4">
+        <div className="w-full max-w-lg">
+          <ErrorState
+            title="Unable to verify your session"
+            message={getApiErrorMessage(error, "Please check the API connection and try again.")}
+            onRetry={() => refetch()}
+          />
+        </div>
+      </div>
+    );
+  }
+
+  if (isUnauthorized || !user) return null;
 
   return (
     <div className="flex min-h-screen bg-background text-text-primary">

@@ -32,9 +32,13 @@ export default function DoctorDetails({ doctorId }) {
   const [patientModalOpen, setPatientModalOpen] = useState(false);
   const [editingPatient, setEditingPatient] = useState(null);
   const [deletingPatient, setDeletingPatient] = useState(null);
+  const [patientPage, setPatientPage] = useState(1);
 
   const doctorQuery = useDoctor(doctorId);
-  const patientsQuery = useDoctorPatients(doctorId);
+  const patientsQuery = useDoctorPatients(doctorId, {
+    page: patientPage,
+    limit: 10,
+  });
   const deletePatient = useDeletePatient();
 
   const doctor = doctorQuery.data;
@@ -44,6 +48,9 @@ export default function DoctorDetails({ doctorId }) {
     if (!deletingPatient) return;
     try {
       await deletePatient.mutateAsync(deletingPatient._id);
+      if (patients.length === 1 && patientPage > 1) {
+        setPatientPage((page) => page - 1);
+      }
       setDeletingPatient(null);
     } catch {
       // Handled by hook toast
@@ -233,7 +240,7 @@ export default function DoctorDetails({ doctorId }) {
               Assigned Patients
             </h2>
             <Badge variant="secondary" className="tabular-nums">
-              {patients.length}
+              {patientsQuery.data?.pagination?.totalRecords ?? 0}
             </Badge>
           </div>
         </div>
@@ -241,6 +248,8 @@ export default function DoctorDetails({ doctorId }) {
         <DataTable
           columns={patientColumns}
           data={patients}
+          pagination={patientsQuery.data?.pagination}
+          onPageChange={setPatientPage}
           isLoading={patientsQuery.isLoading}
           isFetching={patientsQuery.isFetching}
           isError={patientsQuery.isError}

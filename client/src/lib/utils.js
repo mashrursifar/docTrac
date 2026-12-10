@@ -13,6 +13,7 @@ export function formatDate(dateString) {
     month: "short",
     day: "numeric",
     year: "numeric",
+    timeZone: "Asia/Dhaka",
   }).format(date);
 }
 
@@ -23,6 +24,7 @@ export function formatShortDate(dateString) {
   return new Intl.DateTimeFormat("en-US", {
     month: "short",
     day: "numeric",
+    timeZone: "Asia/Dhaka",
   }).format(date);
 }
 

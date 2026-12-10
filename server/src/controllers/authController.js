@@ -1,12 +1,22 @@
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
+const { z } = require("zod");
 
 const User = require("../models/User");
 
+const loginSchema = z.object({
+    email: z.string().trim().email().max(254),
+    password: z.string().min(1).max(128),
+});
+const sameSite = (process.env.COOKIE_SAME_SITE || "lax").toLowerCase();
+const cookieSameSite = ["strict", "lax", "none"].includes(sameSite)
+    ? sameSite
+    : "lax";
+
 const cookieOptions = {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production" || cookieSameSite === "none",
+    sameSite: cookieSameSite,
     maxAge: 24 * 60 * 60 * 1000,
     path: "/",
 };
@@ -18,14 +28,16 @@ const cookieOptions = {
  */
 const login = async (req, res) => {
     try {
-        const { email, password } = req.body;
-        
-        if (!email || !password) {
+        const validation = loginSchema.safeParse(req.body);
+        if (!validation.success) {
             return res.status(400).json({
                 success: false,
-                message: "Email and password are required",
+                message: "Validation failed",
+                errors: validation.error.issues,
             });
         }
+
+        const { email, password } = validation.data;
 
         const user = await User.findOne({
             email: email.toLowerCase().trim(),
@@ -117,8 +129,8 @@ const getMe = async (req, res) => {
 const logout = (req, res) => {
     res.clearCookie("token", {
         httpOnly: true,
-        secure: process.env.NODE_ENV === "production",
-        sameSite: "lax",
+        secure: cookieOptions.secure,
+        sameSite: cookieOptions.sameSite,
         path: "/",
     });
 

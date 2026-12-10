@@ -33,7 +33,7 @@ export function FormField({
         <p className="text-[12px] text-text-secondary">{hint}</p>
       )}
       {error && (
-        <p role="alert" className="text-[12px] text-error font-medium">
+        <p id={htmlFor ? `${htmlFor}-error` : undefined} role="alert" className="text-[12px] text-error font-medium">
           {error}
         </p>
       )}
@@ -59,7 +59,14 @@ export function TextField({
       error={error}
       hint={hint}
     >
-      <Input id={id} type={type} error={error} {...registration} {...props} />
+      <Input
+        id={id}
+        type={type}
+        error={error}
+        aria-describedby={error ? `${id}-error` : undefined}
+        {...registration}
+        {...props}
+      />
     </FormField>
   );
 }
@@ -82,7 +89,13 @@ export function SelectField({
       error={error}
       hint={hint}
     >
-      <Select id={id} error={error} {...registration} {...props}>
+      <Select
+        id={id}
+        error={error}
+        aria-describedby={error ? `${id}-error` : undefined}
+        {...registration}
+        {...props}
+      >
         {children}
       </Select>
     </FormField>

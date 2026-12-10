@@ -1,113 +1,86 @@
 const Doctor = require("../models/Doctor");
 const Patient = require("../models/Patient");
+const {
+    addCalendarDays,
+    formatDateKey,
+    formatMonthKey,
+    getDhakaDateParts,
+    getDhakaMidnightUtc,
+} = require("../utils/dateUtils");
 
- /**
- * @description Get dashboard summary statistics
- * @route GET /api/dashboard/stats
- */
 const getDashboardStats = async (req, res) => {
     try {
         const now = new Date();
-
-        const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+        const today = getDhakaDateParts(now);
+        const startOfMonth = getDhakaMidnightUtc({
+            year: today.year,
+            month: today.month,
+            day: 1,
+        });
 
         const [totalDoctors, totalPatients, patientsThisMonth] =
             await Promise.all([
                 Doctor.countDocuments(),
                 Patient.countDocuments(),
-                Patient.countDocuments({
-                    createdAt: { $gte: startOfMonth },
-                }),
+                Patient.countDocuments({ createdAt: { $gte: startOfMonth } }),
             ]);
 
-        res.status(200).json({
+        return res.status(200).json({
             success: true,
-            data: {
-                totalDoctors,
-                totalPatients,
-                patientsThisMonth,
-            },
+            data: { totalDoctors, totalPatients, patientsThisMonth },
         });
     } catch (error) {
-        res.status(500).json({
+        console.error("Get dashboard stats error:", error.message);
+        return res.status(500).json({
             success: false,
             message: "Failed to fetch dashboard statistics",
-            error: error.message,
         });
     }
 };
 
-/**
- * @description Get the number of patients per doctor
- * @route GET /api/dashboard/patients-per-doctor
- */
 const getPatientsPerDoctor = async (req, res) => {
     try {
-        const data = await Patient.aggregate([
-            {
-                $group: {
-                    _id: "$doctor",
-                    totalPatients: { $sum: 1 },
-                },
-            },
+        const data = await Doctor.aggregate([
             {
                 $lookup: {
-                    from: "doctors",
+                    from: "patients",
                     localField: "_id",
-                    foreignField: "_id",
-                    as: "doctor",
-                },
-            },
-            {
-                $unwind: {
-                    path: "$doctor",
-                    preserveNullAndEmptyArrays: true,
+                    foreignField: "doctor",
+                    pipeline: [{ $count: "totalPatients" }],
+                    as: "patientCount",
                 },
             },
             {
                 $project: {
                     _id: 0,
                     doctorId: "$_id",
-                    doctorName: {
-                        $ifNull: ["$doctor.name", "Unassigned"],
+                    doctorName: "$name",
+                    specialization: 1,
+                    totalPatients: {
+                        $ifNull: [
+                            { $arrayElemAt: ["$patientCount.totalPatients", 0] },
+                            0,
+                        ],
                     },
-                    specialization: "$doctor.specialization",
-                    totalPatients: 1,
                 },
             },
-            {
-                $sort: { totalPatients: -1 },
-            },
+            { $sort: { totalPatients: -1, doctorName: 1 } },
         ]);
 
-        res.status(200).json({
-            success: true,
-            data,
-        });
+        return res.status(200).json({ success: true, data });
     } catch (error) {
-        res.status(500).json({
+        console.error("Get patients per doctor error:", error.message);
+        return res.status(500).json({
             success: false,
             message: "Failed to fetch patients per doctor",
-            error: error.message,
         });
     }
 };
 
-/**
- * @description Get patient registration trends
- * @route GET /api/dashboard/registrations
- */
 const getRegistrations = async (req, res) => {
     try {
         const { period = "week" } = req.query;
-
-        const formats = {
-            week: "%Y-%m-%d",
-            month: "%Y-%m-%d",
-            year: "%Y-%m",
-        };
-
-        if (!formats[period]) {
+        if (!["week", "month", "year"].includes(period)) {
             return res.status(400).json({
                 success: false,
                 message: "Period must be week, month, or year",
@@ -115,27 +88,20 @@ const getRegistrations = async (req, res) => {
         }
 
         const now = new Date();
-        let startDate = new Date(now);
+        const today = getDhakaDateParts(now);
+        const firstDay = period === "week" ? -6 : period === "month" ? -29 : 0;
+        const startDate = period === "year"
+            ? getDhakaMidnightUtc({ year: today.year, month: 1, day: 1 })
+            : getDhakaMidnightUtc(addCalendarDays(today, firstDay));
+        const dateFormat = period === "year" ? "%Y-%m" : "%Y-%m-%d";
 
-        if (period === "week") {
-            startDate.setDate(now.getDate() - 6);
-        } else if (period === "month") {
-            startDate.setDate(now.getDate() - 29);
-        } else {
-            startDate = new Date(now.getFullYear(), 0, 1);
-        }
-
-        const data = await Patient.aggregate([
-            {
-                $match: {
-                    createdAt: { $gte: startDate, $lte: now },
-                },
-            },
+        const grouped = await Patient.aggregate([
+            { $match: { createdAt: { $gte: startDate, $lte: now } } },
             {
                 $group: {
                     _id: {
                         $dateToString: {
-                            format: formats[period],
+                            format: dateFormat,
                             date: "$createdAt",
                             timezone: "Asia/Dhaka",
                         },
@@ -143,28 +109,34 @@ const getRegistrations = async (req, res) => {
                     totalPatients: { $sum: 1 },
                 },
             },
-            {
-                $sort: { _id: 1 },
-            },
-            {
-                $project: {
-                    _id: 0,
-                    date: "$_id",
-                    totalPatients: 1,
-                },
-            },
+            { $sort: { _id: 1 } },
+            { $project: { _id: 0, date: "$_id", totalPatients: 1 } },
         ]);
 
-        res.status(200).json({
-            success: true,
-            period,
-            data,
-        });
+        const totalsByDate = new Map(
+            grouped.map(({ date, totalPatients }) => [date, totalPatients])
+        );
+        const buckets = [];
+
+        if (period === "year") {
+            for (let month = 1; month <= today.month; month += 1) {
+                const date = formatMonthKey({ year: today.year, month });
+                buckets.push({ date, totalPatients: totalsByDate.get(date) || 0 });
+            }
+        } else {
+            const numberOfDays = period === "week" ? 7 : 30;
+            for (let offset = -(numberOfDays - 1); offset <= 0; offset += 1) {
+                const date = formatDateKey(addCalendarDays(today, offset));
+                buckets.push({ date, totalPatients: totalsByDate.get(date) || 0 });
+            }
+        }
+
+        return res.status(200).json({ success: true, period, data: buckets });
     } catch (error) {
-        res.status(500).json({
+        console.error("Get registration statistics error:", error.message);
+        return res.status(500).json({
             success: false,
             message: "Failed to fetch registration statistics",
-            error: error.message,
         });
     }
 };

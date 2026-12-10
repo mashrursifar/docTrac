@@ -1,8 +1,11 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useId, useRef } from "react";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
+
+const FOCUSABLE_SELECTOR =
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 export default function Dialog({
   open,
@@ -12,33 +15,74 @@ export default function Dialog({
   children,
   maxWidth = "max-w-lg",
 }) {
-  useEffect(() => {
-    if (!open) return;
+  const dialogRef = useRef(null);
+  const onCloseRef = useRef(onClose);
+  const titleId = useId();
+  const descriptionId = useId();
 
-    const handleKeyDown = (e) => {
-      if (e.key === "Escape") {
-        onClose?.();
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
+  useEffect(() => {
+    if (!open) return undefined;
+
+    const previousFocus = document.activeElement;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    const getFocusableElements = () =>
+      Array.from(dialogRef.current?.querySelectorAll(FOCUSABLE_SELECTOR) || [])
+        .filter((element) => element.getClientRects().length > 0);
+
+    getFocusableElements()[0]?.focus();
+
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") {
+        onCloseRef.current?.();
+        return;
+      }
+
+      if (event.key !== "Tab") return;
+      const focusableElements = getFocusableElements();
+      if (focusableElements.length === 0) {
+        event.preventDefault();
+        dialogRef.current?.focus();
+        return;
+      }
+
+      const first = focusableElements[0];
+      const last = focusableElements[focusableElements.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
       }
     };
 
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
     window.addEventListener("keydown", handleKeyDown);
-
     return () => {
       document.body.style.overflow = previousOverflow;
       window.removeEventListener("keydown", handleKeyDown);
+      if (previousFocus instanceof HTMLElement && document.contains(previousFocus)) {
+        previousFocus.focus();
+      }
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) return null;
 
   return (
     <div
+      ref={dialogRef}
       className="fixed inset-0 z-50 flex items-center justify-center p-4"
       role="dialog"
       aria-modal="true"
-      aria-labelledby="dialog-title"
+      aria-labelledby={titleId}
+      aria-describedby={description ? descriptionId : undefined}
+      tabIndex={-1}
     >
       <div
         className="fixed inset-0 bg-[#153E3A]/35 backdrop-blur-[1px] transition-opacity"
@@ -55,13 +99,13 @@ export default function Dialog({
         <div className="flex items-start justify-between gap-4 border-b border-border px-6 py-4">
           <div className="min-w-0">
             <h2
-              id="dialog-title"
+              id={titleId}
               className="text-[17px] font-semibold text-text-primary leading-snug"
             >
               {title}
             </h2>
             {description && (
-              <p className="mt-1 text-[13px] text-text-secondary">
+              <p id={descriptionId} className="mt-1 text-[13px] text-text-secondary">
                 {description}
               </p>
             )}
@@ -70,6 +114,7 @@ export default function Dialog({
             type="button"
             onClick={onClose}
             aria-label="Close dialog"
+            data-dialog-autofocus
             className="rounded-[8px] p-1.5 text-text-secondary hover:bg-background hover:text-text-primary transition-colors cursor-pointer"
           >
             <X className="h-4 w-4" />

@@ -51,7 +51,7 @@ export default function PatientsPerDoctorChart({
       <CardHeader>
         <CardTitle>Patients per Doctor</CardTitle>
         <CardDescription>
-          Current patient distribution across active physicians
+          Top 10 physicians by assigned patient count
         </CardDescription>
       </CardHeader>
 

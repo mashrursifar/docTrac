@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useRef } from "react";
 import {
   LayoutDashboard,
   Stethoscope,
@@ -140,6 +141,63 @@ export default function AppSidebar({
   mobileOpen,
   onMobileClose,
 }) {
+  const mobileMenuRef = useRef(null);
+  const closeMenuRef = useRef(onMobileClose);
+
+  useEffect(() => {
+    closeMenuRef.current = onMobileClose;
+  }, [onMobileClose]);
+
+  useEffect(() => {
+    if (!mobileOpen) return undefined;
+
+    const previousFocus = document.activeElement;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    const getFocusableElements = () =>
+      Array.from(
+        mobileMenuRef.current?.querySelectorAll(
+          'a[href], button:not([disabled])'
+        ) || []
+      ).filter((element) => element.getClientRects().length > 0);
+
+    getFocusableElements()[0]?.focus();
+
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") {
+        closeMenuRef.current?.();
+        return;
+      }
+      if (event.key !== "Tab") return;
+
+      const focusableElements = getFocusableElements();
+      if (focusableElements.length === 0) {
+        event.preventDefault();
+        return;
+      }
+
+      const first = focusableElements[0];
+      const last = focusableElements[focusableElements.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+      if (previousFocus instanceof HTMLElement && document.contains(previousFocus)) {
+        previousFocus.focus();
+      }
+    };
+  }, [mobileOpen]);
+
   return (
     <>
       {/* Desktop fixed/sticky sidebar */}
@@ -155,7 +213,7 @@ export default function AppSidebar({
 
       {/* Mobile navigation drawer */}
       {mobileOpen && (
-        <div className="fixed inset-0 z-50 flex lg:hidden" role="dialog" aria-modal="true" aria-label="Navigation menu">
+        <div ref={mobileMenuRef} className="fixed inset-0 z-50 flex lg:hidden" role="dialog" aria-modal="true" aria-label="Navigation menu" tabIndex={-1}>
           <div
             className="fixed inset-0 bg-[#153E3A]/40 backdrop-blur-[1px]"
             onClick={onMobileClose}

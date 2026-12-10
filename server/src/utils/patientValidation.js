@@ -6,7 +6,8 @@ const patientSchema = z.object({
     age: z
         .number()
         .int("Age must be a whole number")
-        .min(0, "Age cannot be negative"),
+        .min(0, "Age cannot be negative")
+        .max(150, "Enter a valid age"),
 
     gender: z.enum(["Male", "Female", "Other"]),
 

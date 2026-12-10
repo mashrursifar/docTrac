@@ -14,7 +14,7 @@ export const queryKeys = {
     all: ["doctors"],
     list: (filters) => ["doctors", "list", filters],
     detail: (id) => ["doctors", "detail", id],
-    patients: (id) => ["doctors", "patients", id],
+    patients: (id, filters = {}) => ["doctors", "patients", id, filters],
   },
   patients: {
     all: ["patients"],

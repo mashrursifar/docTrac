@@ -1,57 +1,86 @@
 # Doctor Tracker
 
-A modern, clinical administration platform for managing physicians, patient records, and clinic analytics.
+Doctor Tracker is a secure administration dashboard for managing physician profiles, patient records, and clinic registration trends. Administrators can search and filter records, review doctor assignments, and monitor patient activity from one interface.
 
 ## Architecture
 
-- **Frontend (`/client`)**: Next.js 16 (App Router, JavaScript), Tailwind CSS v4, TanStack Query v5, Axios, React Hook Form + Zod, Recharts, Lucide React, Sonner.
-- **Backend (`/server`)**: Node.js, Express 5, MongoDB + Mongoose, JWT authentication via HTTP-only cookies, Zod validation.
+The frontend and backend are separate applications. The Next.js client renders the dashboard and calls the Express REST API with credentialed Axios requests. Express authenticates requests from an HTTP-only JWT cookie, validates incoming records, and uses Mongoose to read and write MongoDB data.
 
-## Setup & Running Locally
+```text
+Browser
+  └─ Next.js client (client/)
+       └─ REST requests with HTTP-only cookie
+            └─ Express API (server/)
+                 ├─ Authentication and admin authorization
+                 ├─ Zod validation and controllers
+                 └─ Mongoose models → MongoDB
+```
 
-### 1. Backend (`/server`)
+## Technology
 
-1. Configure environment variables in `server/.env` (`MONGODB_URI`, `JWT_SECRET`, `PORT`, `CLIENT_URL`, `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`).
-2. Install dependencies and start the server:
+- **Frontend:** Next.js App Router, JavaScript, React, Tailwind CSS, TanStack Query, Axios, React Hook Form, Zod, Recharts, and Sonner.
+- **Backend:** Node.js, Express, Mongoose, JWT, bcryptjs, and Zod.
+- **Database:** MongoDB.
+- **Authentication:** JWT in an HTTP-only cookie; management and dashboard APIs require an admin role.
+
+## Local setup
+
+### Backend
+
+1. Copy `server/.env.example` to `server/.env` and set `MONGODB_URI`, `JWT_SECRET`, and the admin seed values.
+2. Install backend dependencies and create the initial administrator:
+
    ```bash
    cd server
    npm install
-   npm run seed:admin   # optional: seed initial admin user
+   npm run seed:admin
    npm run dev
    ```
 
-### 2. Frontend (`/client`)
+### Frontend
 
-1. Configure `client/.env.local`:
-   ```env
-   NEXT_PUBLIC_API_URL=http://localhost:5000/api
-   ```
-2. Install dependencies and start the Next.js development server:
+1. Copy `client/.env.example` to `client/.env.local`. Change `NEXT_PUBLIC_API_URL` if the API is hosted elsewhere.
+2. Install and run the frontend:
+
    ```bash
    cd client
    npm install
    npm run dev
    ```
-3. Build for production:
-   ```bash
-   npm run build
-   npm start
-   ```
 
-## Frontend Structure (`client/src/`)
+Open `http://localhost:3000`. For a production frontend build, run `npm run build` and then `npm start` from `client/`.
 
-- `app/(auth)/login/` — Cookie-based admin login page with React Hook Form + Zod validation.
-- `app/(dashboard)/dashboard/` — Clinical analytics dashboard (summary cards, Patients per Doctor bar chart, Registration Analytics area chart with `week`/`month`/`year` periods, Recent Registrations).
-- `app/(dashboard)/doctors/` — Server-paginated doctors table with debounced search, date filtering, and Add/Edit/Delete workflows.
-- `app/(dashboard)/doctors/[id]/` — Doctor profile view with assigned patients list and quick patient registration.
-- `app/(dashboard)/patients/` — Server-paginated patients table with debounced search, condition & date filtering, doctor association, and Add/Edit/Delete workflows.
-- `components/layout/` — `DashboardShell`, `AppSidebar` (desktop sticky + mobile drawer), `AppHeader` (breadcrumbs & session actions).
-- `components/ui/` & `components/shared/` — Reusable Modern Clinical Minimalism UI primitives (`Button`, `Input`, `Select`, `Card`, `Badge`, `Dialog`, `FormField`) and data components (`DataTable`, `Pagination`, `SearchInput`, `FilterBar`, `ConfirmDialog`, `EmptyState`, `LoadingState`, `ErrorState`).
-- `lib/` & `services/` & `hooks/` — Centralized Axios instance (`withCredentials: true`), TanStack Query client & key factory, API service modules, and custom query/mutation hooks.
+`COOKIE_SAME_SITE` defaults to `lax`. For a frontend and API hosted on different sites, configure it as `none` and use HTTPS; the server then marks the cookie secure.
 
-## API Endpoints Used
+## Data flow and API
 
-- **Auth**: `POST /api/auth/login`, `GET /api/auth/me`, `POST /api/auth/logout`
-- **Dashboard**: `GET /api/dashboard/stats`, `GET /api/dashboard/patients-per-doctor`, `GET /api/dashboard/registrations?period=week|month|year`
-- **Doctors**: `GET /api/doctors`, `POST /api/doctors`, `GET /api/doctors/:id`, `GET /api/doctors/:id/patients`, `PUT /api/doctors/:id`, `DELETE /api/doctors/:id`
-- **Patients**: `GET /api/patients`, `POST /api/patients`, `PUT /api/patients/:id`, `DELETE /api/patients/:id`
+Pages use TanStack Query hooks, which call service modules backed by a shared Axios instance. The API validates inputs, applies authorization, and returns JSON responses. Query keys include list filters, and successful mutations invalidate related doctor, patient, and dashboard data.
+
+Key endpoints include:
+
+- Authentication: `POST /api/auth/login`, `GET /api/auth/me`, `POST /api/auth/logout`
+- Dashboard: `GET /api/dashboard/stats`, `GET /api/dashboard/patients-per-doctor`, `GET /api/dashboard/registrations?period=week|month|year`
+- Doctors: `GET/POST /api/doctors`, `GET/PUT/DELETE /api/doctors/:id`, `GET /api/doctors/:id/patients`
+- Patients: `GET/POST /api/patients`, `PUT/DELETE /api/patients/:id`
+
+## Technical decisions
+
+### Separate applications with a REST boundary
+
+The Next.js frontend and Express backend remain independently runnable and deployable. This keeps database access, authentication, and validation in the standalone API while allowing the client to evolve without moving backend endpoints into Next.js route handlers.
+
+### HTTP-only JWT cookie and query caching
+
+The browser cannot read the JWT because it is stored in an HTTP-only cookie. Axios sends credentials to the API, which verifies the token and admin role on protected routes. TanStack Query caches server results by filter-aware keys and invalidates related queries after mutations, reducing duplicate requests while keeping changed records current.
+
+## Visual evidence
+
+Desktop and mobile screenshots of the authenticated dashboard and management pages are still to be captured from a non-production environment with test data. They are not included because authenticated pages could not be opened without a test session during the audit.
+
+## Project structure
+
+```text
+client/  Next.js frontend
+server/  Express API and MongoDB models
+docs/    Project specification
+```

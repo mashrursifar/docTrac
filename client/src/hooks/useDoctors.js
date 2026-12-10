@@ -31,10 +31,10 @@ export function useDoctor(id) {
   });
 }
 
-export function useDoctorPatients(id) {
+export function useDoctorPatients(id, filters = {}) {
   return useQuery({
-    queryKey: queryKeys.doctors.patients(id),
-    queryFn: () => doctorService.getDoctorPatients(id),
+    queryKey: queryKeys.doctors.patients(id, filters),
+    queryFn: () => doctorService.getDoctorPatients(id, filters),
     enabled: Boolean(id),
   });
 }

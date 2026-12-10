@@ -9,6 +9,22 @@ const User = require("./models/User");
 
 const seedAdmin = async () => {
     try {
+        const requiredEnvironment = [
+            "MONGODB_URI",
+            "ADMIN_NAME",
+            "ADMIN_EMAIL",
+            "ADMIN_PASSWORD",
+        ];
+        const missingEnvironment = requiredEnvironment.filter(
+            (name) => !process.env[name]?.trim()
+        );
+
+        if (missingEnvironment.length > 0) {
+            throw new Error(
+                `Missing required environment variables: ${missingEnvironment.join(", ")}`
+            );
+        }
+
         await connectDB();
 
         const email = process.env.ADMIN_EMAIL.toLowerCase();
@@ -35,6 +51,7 @@ const seedAdmin = async () => {
         console.log("Admin created successfully");
     } catch (error) {
         console.error("Admin seeding failed:", error.message);
+        process.exitCode = 1;
     } finally {
         await mongoose.connection.close();
     }

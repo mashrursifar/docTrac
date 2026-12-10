@@ -1,6 +1,7 @@
 const Patient = require("../models/Patient");
 const Doctor = require("../models/Doctor");
 const { patientSchema } = require("../utils/patientValidation");
+const { parseDhakaDate } = require("../utils/dateUtils");
 
 // CREATE PATIENT
 const createPatient = async (req, res) => {
@@ -55,8 +56,21 @@ const getPatients = async (req, res) => {
             limit = 10,
         } = req.query;
 
-        const currentPage = Math.max(1, Number(page) || 1);
-        const pageSize = Math.min(100, Math.max(1, Number(limit) || 10));
+        const currentPage = Number(page);
+        if (!Number.isSafeInteger(currentPage) || currentPage < 1 || currentPage > 10000) {
+            return res.status(400).json({
+                success: false,
+                message: "Page must be an integer between 1 and 10000",
+            });
+        }
+        const requestedLimit = Number(limit);
+        if (!Number.isSafeInteger(requestedLimit) || requestedLimit < 1) {
+            return res.status(400).json({
+                success: false,
+                message: "Limit must be a positive integer",
+            });
+        }
+        const pageSize = Math.min(100, requestedLimit);
 
         const query = {};
 
@@ -100,9 +114,9 @@ const getPatients = async (req, res) => {
             query.createdAt = {};
 
             if (startDate) {
-                const start = new Date(startDate);
+                const start = parseDhakaDate(startDate);
 
-                if (Number.isNaN(start.getTime())) {
+                if (!start) {
                     return res.status(400).json({
                         success: false,
                         message: "Invalid start date",
@@ -113,16 +127,15 @@ const getPatients = async (req, res) => {
             }
 
             if (endDate) {
-                const end = new Date(endDate);
+                const end = parseDhakaDate(endDate, true);
 
-                if (Number.isNaN(end.getTime())) {
+                if (!end) {
                     return res.status(400).json({
                         success: false,
                         message: "Invalid end date",
                     });
                 }
 
-                end.setUTCHours(23, 59, 59, 999);
                 query.createdAt.$lte = end;
             }
 

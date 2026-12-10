@@ -14,8 +14,8 @@ export const doctorService = {
     return data;
   },
 
-  getDoctorPatients: async (id) => {
-    const { data } = await api.get(`/doctors/${id}/patients`);
+  getDoctorPatients: async (id, params = {}) => {
+    const { data } = await api.get(`/doctors/${id}/patients`, { params });
     return data;
   },
 

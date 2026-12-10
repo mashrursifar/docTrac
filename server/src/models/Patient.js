@@ -38,7 +38,7 @@ const patientSchema = new mongoose.Schema(
 );
 
 // Indexes
-patientSchema.index({ doctor: 1 });
+patientSchema.index({ doctor: 1, createdAt: -1 });
 patientSchema.index({ condition: 1 });
 patientSchema.index({ createdAt: -1 });
 
