@@ -12,6 +12,7 @@ import {
 import { usePatients } from "@/hooks/usePatients";
 import StatCard from "@/components/dashboard/StatCard";
 import RecentPatients from "@/components/dashboard/RecentPatients";
+import DeferredDashboardChart from "@/components/dashboard/DeferredDashboardChart";
 import { CardSkeleton, Skeleton } from "@/components/shared/LoadingState";
 import ErrorState from "@/components/shared/ErrorState";
 import Button from "@/components/ui/Button";
@@ -107,14 +108,16 @@ export default function DashboardPage() {
 
       {/* Analytics charts */}
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-        <PatientsPerDoctorChart
+        <DeferredDashboardChart
+          component={PatientsPerDoctorChart}
           data={perDoctorQuery.data}
           isLoading={perDoctorQuery.isLoading}
           isError={perDoctorQuery.isError}
           onRetry={() => perDoctorQuery.refetch()}
         />
 
-        <RegistrationChart
+        <DeferredDashboardChart
+          component={RegistrationChart}
           data={registrationsQuery.data}
           period={period}
           onPeriodChange={setPeriod}
