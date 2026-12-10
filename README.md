@@ -50,7 +50,9 @@ Browser
 
 Open `http://localhost:3000`. For a production frontend build, run `npm run build` and then `npm start` from `client/`.
 
-`COOKIE_SAME_SITE` defaults to `lax`. For a frontend and API hosted on different sites, configure it as `none` and use HTTPS; the server then marks the cookie secure.
+For Vercel and Render deployment steps, see [docs/deployment.md](docs/deployment.md). A Render Blueprint is provided at the repository root.
+
+`COOKIE_SAME_SITE` defaults to `lax`. Production can keep this setting when Vercel proxies API calls to Render as described in [the deployment guide](docs/deployment.md). Direct cross-site API calls require `none` and HTTPS, and may be affected by browser third-party-cookie restrictions.
 
 ## Data flow and API
 

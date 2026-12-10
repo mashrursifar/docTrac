@@ -19,6 +19,13 @@ app.use(
     }),
 );
 
+// API responses can contain private patient and account data. Keep intermediaries
+// and browsers from caching them, including when Vercel proxies requests to Render.
+app.use("/api", (req, res, next) => {
+    res.set("Cache-Control", "private, no-store");
+    next();
+});
+
 app.use(express.json({ limit: "20kb" }));
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
