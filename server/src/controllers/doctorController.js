@@ -224,9 +224,113 @@ const getDoctorPatients = async (req, res) => {
     }
 };
 
+// UPDATE DOCTOR
+const updateDoctor = async (req, res) => {
+    try {
+        const { id } = req.params;
+
+        if (!/^[a-f\d]{24}$/i.test(id)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid doctor ID",
+            });
+        }
+
+        const validatedData = doctorSchema.parse(req.body);
+
+        const doctor = await Doctor.findByIdAndUpdate(id, validatedData, {
+            new: true,
+            runValidators: true,
+        });
+
+        if (!doctor) {
+            return res.status(404).json({
+                success: false,
+                message: "Doctor not found",
+            });
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: "Doctor updated successfully",
+            data: doctor,
+        });
+    } catch (error) {
+        if (error.name === "ZodError") {
+            return res.status(400).json({
+                success: false,
+                message: "Validation failed",
+                errors: error.issues,
+            });
+        }
+
+        if (error.code === 11000) {
+            return res.status(409).json({
+                success: false,
+                message: "A doctor with this email already exists",
+            });
+        }
+
+        console.error("Update doctor error:", error.message);
+
+        return res.status(500).json({
+            success: false,
+            message: "Failed to update doctor",
+        });
+    }
+};
+
+// DELETE DOCTOR
+const deleteDoctor = async (req, res) => {
+    try {
+        const { id } = req.params;
+
+        if (!/^[a-f\d]{24}$/i.test(id)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid doctor ID",
+            });
+        }
+
+        const doctor = await Doctor.findById(id);
+
+        if (!doctor) {
+            return res.status(404).json({
+                success: false,
+                message: "Doctor not found",
+            });
+        }
+
+        const assignedPatientsCount = await Patient.countDocuments({ doctor: id });
+
+        if (assignedPatientsCount > 0) {
+            return res.status(409).json({
+                success: false,
+                message: `Cannot delete doctor with ${assignedPatientsCount} assigned patient(s). Please reassign or remove them first.`,
+            });
+        }
+
+        await Doctor.findByIdAndDelete(id);
+
+        return res.status(200).json({
+            success: true,
+            message: "Doctor deleted successfully",
+        });
+    } catch (error) {
+        console.error("Delete doctor error:", error.message);
+
+        return res.status(500).json({
+            success: false,
+            message: "Failed to delete doctor",
+        });
+    }
+};
+
 module.exports = {
     createDoctor,
     getDoctors,
     getDoctorById,
     getDoctorPatients,
+    updateDoctor,
+    deleteDoctor,
 };
