@@ -201,8 +201,8 @@ export default function AppSidebar({
   return (
     <>
       {/* Desktop fixed/sticky sidebar */}
-      <aside className="hidden lg:block lg:w-[250px] lg:shrink-0">
-        <div className="sticky top-0 h-screen w-[250px]">
+      <aside className="hidden lg:block lg:w-[220px] lg:shrink-0">
+        <div className="sticky top-0 h-screen w-[220px]">
           <SidebarContent
             user={user}
             onLogout={onLogout}

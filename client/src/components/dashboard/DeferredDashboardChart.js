@@ -26,11 +26,11 @@ export default function DeferredDashboardChart({ component: Chart, ...props }) {
   }, []);
 
   return (
-    <div ref={containerRef}>
+    <div ref={containerRef} className="h-full">
       {isNearViewport ? (
         <Chart {...props} />
       ) : (
-        <Skeleton className="h-[360px] w-full rounded-[12px]" />
+        <Skeleton className="h-[280px] w-full rounded-[12px]" />
       )}
     </div>
   );

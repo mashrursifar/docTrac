@@ -71,12 +71,12 @@ export default function RegistrationChart({
   onRetry,
 }) {
   return (
-    <Card className="flex flex-col">
+    <Card className="flex h-full flex-col">
       <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <CardTitle>Registration Analytics</CardTitle>
+          <CardTitle>Date-Based Statistics</CardTitle>
           <CardDescription>
-            New patient registrations over the selected timeframe
+            Patient registrations over time
           </CardDescription>
         </div>
 
@@ -109,7 +109,7 @@ export default function RegistrationChart({
 
       <CardContent className="flex-1">
         {isLoading ? (
-          <Skeleton className="h-[280px] w-full" />
+          <Skeleton className="h-[200px] w-full" />
         ) : isError ? (
           <ErrorState
             message="Failed to load registration trends."
@@ -120,12 +120,12 @@ export default function RegistrationChart({
             icon={TrendingUp}
             title="No registrations in this period"
             description="No patient registrations were recorded during the selected timeframe."
-            className="h-[280px]"
+            className="h-[200px]"
           />
         ) : (
           <div
             className={cn(
-              "h-[280px] w-full transition-opacity duration-150",
+              "h-[200px] w-full transition-opacity duration-150",
               isFetching && "opacity-70"
             )}
           >

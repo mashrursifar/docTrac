@@ -3,7 +3,7 @@
 import { useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { Stethoscope, Users, CalendarCheck, Plus } from "lucide-react";
+import { Activity, Stethoscope, Users, Plus, UserRoundPlus } from "lucide-react";
 import {
   useDashboardStats,
   usePatientsPerDoctor,
@@ -21,7 +21,7 @@ const PatientsPerDoctorChart = dynamic(
   () => import("@/components/dashboard/PatientsPerDoctorChart"),
   {
     ssr: false,
-    loading: () => <Skeleton className="h-[360px] w-full rounded-[12px]" />,
+    loading: () => <Skeleton className="h-[280px] w-full rounded-[12px]" />,
   }
 );
 
@@ -29,7 +29,7 @@ const RegistrationChart = dynamic(
   () => import("@/components/dashboard/RegistrationChart"),
   {
     ssr: false,
-    loading: () => <Skeleton className="h-[360px] w-full rounded-[12px]" />,
+    loading: () => <Skeleton className="h-[280px] w-full rounded-[12px]" />,
   }
 );
 
@@ -72,7 +72,8 @@ export default function DashboardPage() {
 
       {/* Summary stat cards */}
       {statsQuery.isLoading ? (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <CardSkeleton />
           <CardSkeleton />
           <CardSkeleton />
           <CardSkeleton />
@@ -84,38 +85,39 @@ export default function DashboardPage() {
           onRetry={() => statsQuery.refetch()}
         />
       ) : (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <StatCard
             label="Total Doctors"
             value={statsQuery.data?.totalDoctors ?? 0}
-            description="Active physicians registered in the system"
+            description="active doctors"
             icon={Stethoscope}
           />
           <StatCard
             label="Total Patients"
             value={statsQuery.data?.totalPatients ?? 0}
-            description="Total patient records under clinical care"
+            description="registered patients"
             icon={Users}
           />
           <StatCard
-            label="Patients This Month"
+            label="Patients per Doctor"
+            value={statsQuery.data?.totalDoctors
+              ? (statsQuery.data.totalPatients / statsQuery.data.totalDoctors).toFixed(1)
+              : "0.0"}
+            description="avg. patient load"
+            icon={Activity}
+          />
+          <StatCard
+            label="New Patients This Month"
             value={statsQuery.data?.patientsThisMonth ?? 0}
-            description="New patient registrations in the current month"
-            icon={CalendarCheck}
+            description="this month"
+            valuePrefix="+"
+            icon={UserRoundPlus}
           />
         </div>
       )}
 
       {/* Analytics charts */}
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-        <DeferredDashboardChart
-          component={PatientsPerDoctorChart}
-          data={perDoctorQuery.data}
-          isLoading={perDoctorQuery.isLoading}
-          isError={perDoctorQuery.isError}
-          onRetry={() => perDoctorQuery.refetch()}
-        />
-
+      <div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <DeferredDashboardChart
           component={RegistrationChart}
           data={registrationsQuery.data}
@@ -125,6 +127,14 @@ export default function DashboardPage() {
           isFetching={registrationsQuery.isFetching}
           isError={registrationsQuery.isError}
           onRetry={() => registrationsQuery.refetch()}
+        />
+
+        <DeferredDashboardChart
+          component={PatientsPerDoctorChart}
+          data={perDoctorQuery.data}
+          isLoading={perDoctorQuery.isLoading}
+          isError={perDoctorQuery.isError}
+          onRetry={() => perDoctorQuery.refetch()}
         />
       </div>
 
