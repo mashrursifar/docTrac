@@ -50,4 +50,12 @@ app.get("/api/health", (req, res) => {
     });
 });
 
+// Keep unknown paths and unsupported HTTP methods on the API's JSON response format.
+app.use((req, res) => {
+    res.status(404).json({
+        success: false,
+        message: "Route not found",
+    });
+});
+
 module.exports = app;

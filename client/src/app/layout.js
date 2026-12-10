@@ -13,6 +13,10 @@ export const metadata = {
   title: "Doctor Tracker | Clinical Administration",
   description:
     "Modern doctor and patient management platform for healthcare administrators.",
+  icons: {
+    icon: "/icon.svg",
+    shortcut: "/icon.svg",
+  },
 };
 
 export default function RootLayout({ children }) {
